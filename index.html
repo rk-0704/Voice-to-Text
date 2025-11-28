@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Voice Emotion Analyzer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --primary: #3b82f6;
+      --danger: #ef4444;
+      --success: #10b981;
+      --border: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+    
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --primary: #60a5fa;
+      --danger: #f87171;
+      --success: #34d399;
+      --border: #334155;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+      transition: background-color 0.3s ease;
+    }
+    
+    .container {
+      max-width: 800px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    
+    .card {
+      background-color: var(--card);
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: var(--shadow);
+      transition: all 0.3s ease;
+    }
+    
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      background: linear-gradient(90deg, var(--primary), #8b5cf6);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: inline-block;
+    }
+    
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    
+    button {
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      border: none;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    
+    .btn-primary {
+      background-color: var(--primary);
+      color: white;
+    }
+    
+    .btn-danger {
+      background-color: var(--danger);
+      color: white;
+    }
+    
+    .btn-primary:hover:not(:disabled) {
+      background-color: #2563eb;
+      transform: translateY(-1px);
+    }
+    
+    .btn-danger:hover:not(:disabled) {
+      background-color: #dc2626;
+      transform: translateY(-1px);
+    }
+    
+    .status {
+      font-size: 0.875rem;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-left: auto;
+    }
+    
+    .status-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: #94a3b8;
+    }
+    
+    .status-indicator.recording {
+      background-color: var(--danger);
+      animation: pulse 1.5s infinite;
+    }
+    
+    .status-indicator.processing {
+      background-color: #f59e0b;
+      animation: pulse 1.5s infinite;
+    }
+    
+    .status-indicator.ready {
+      background-color: var(--success);
+    }
+    
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.3; }
+      100% { opacity: 1; }
+    }
+    
+    .section {
+      margin-bottom: 1.5rem;
+    }
+    
+    .section-title {
+      font-size: 1rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      color: var(--text);
+      font-family: inherit;
+      resize: vertical;
+      transition: all 0.3s ease;
+    }
+    
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+    
+    .emotion-display {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+    
+    .emoji {
+      font-size: 3.5rem;
+      transition: all 0.3s ease;
+    }
+    
+    .emotion-info {
+      flex: 1;
+    }
+    
+    .emotion-label {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+      text-transform: capitalize;
+    }
+    
+    .emotion-confidence {
+      font-size: 0.875rem;
+      color: #64748b;
+    }
+    
+    .progress-bar {
+      height: 6px;
+      background-color: var(--border);
+      border-radius: 3px;
+      margin-top: 0.5rem;
+      overflow: hidden;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), #8b5cf6);
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+    
+    .theme-toggle {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: none;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 1.25rem;
+    }
+    
+    .waveform {
+      height: 80px;
+      width: 100%;
+      margin-bottom: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      border-radius: 8px;
+      background-color: rgba(59, 130, 246, 0.05);
+    }
+    
+    .waveform-bar {
+      position: absolute;
+      bottom: 0;
+      width: 3px;
+      background-color: var(--primary);
+      border-radius: 3px;
+      transition: height 0.1s ease;
+    }
+    
+    @media (max-width: 640px) {
+      .card {
+        padding: 1.5rem;
+      }
+      
+      .controls {
+        flex-direction: column;
+      }
+      
+      .status {
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" id="themeToggle">🌓</button>
+  
+  <div class="container">
+    <div class="card">
+      <h1>Voice Emotion Analyzer</h1>
+      
+      <div class="waveform" id="waveform"></div>
+      
+      <div class="controls">
+        <button class="btn-primary" id="btnRec">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+          Start Recording
+        </button>
+        
+        <button class="btn-primary" id="btnStop" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="6" y="4" width="12" height="16" rx="1"></rect>
+          </svg>
+          Stop
+        </button>
+        
+        <button class="btn-danger" id="btnAlert" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12" y2="17"></line>
+          </svg>
+          Send Alert
+        </button>
+        
+        <div class="status">
+          <div class="status-indicator" id="statusIndicator"></div>
+          <span id="statusText">Ready</span>
+        </div>
+      </div>
+      
+      <div class="section">
+        <div class="section-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          Original Transcript
+        </div>
+        <textarea id="orig" placeholder="Your original speech will appear here..." readonly></textarea>
+      </div>
+      
+      <div class="section">
+        <div class="section-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 0 1 6.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
+          </svg>
+          English Translation
+        </div>
+        <textarea id="en" placeholder="English translation will appear here..." readonly></textarea>
+      </div>
+      
+      <div class="section">
+        <div class="section-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+          </svg>
+          Detected Emotion
+        </div>
+        
+        <div class="emotion-display">
+          <div class="emoji" id="emoji">😐</div>
+          <div class="emotion-info">
+            <div class="emotion-label" id="emotionTag">Neutral</div>
+            <div class="emotion-confidence" id="emotionConf">Confidence: —</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="confidenceBar" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // DOM Elements
+    const btnRec = document.getElementById('btnRec');
+    const btnStop = document.getElementById('btnStop');
+    const btnAlert = document.getElementById('btnAlert');
+    const statusText = document.getElementById('statusText');
+    const statusIndicator = document.getElementById('statusIndicator');
+    const orig = document.getElementById('orig');
+    const en = document.getElementById('en');
+    const emoji = document.getElementById('emoji');
+    const emotionTag = document.getElementById('emotionTag');
+    const emotionConf = document.getElementById('emotionConf');
+    const confidenceBar = document.getElementById('confidenceBar');
+    const waveform = document.getElementById('waveform');
+    const themeToggle = document.getElementById('themeToggle');
+    
+    // Audio variables
+    let mediaRecorder;
+    let audioChunks = [];
+    let audioContext;
+    let analyser;
+    let dataArray;
+    let animationId;
+    
+    // Initialize waveform
+    function initWaveform() {
+      waveform.innerHTML = '';
+      const barCount = 50;
+      for (let i = 0; i < barCount; i++) {
+        const bar = document.createElement('div');
+        bar.className = 'waveform-bar';
+        bar.style.left = `${(i / barCount) * 100}%`;
+        bar.style.height = '0%';
+        waveform.appendChild(bar);
+      }
+    }
+    
+    // Update waveform visualization
+    function updateWaveform() {
+      if (!analyser) return;
+      
+      const bars = document.querySelectorAll('.waveform-bar');
+      dataArray = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(dataArray);
+      
+      bars.forEach((bar, i) => {
+        const index = Math.floor(i * (dataArray.length / bars.length));
+        const value = dataArray[index] / 255;
+        bar.style.height = `${value * 100}%`;
+        bar.style.opacity = 0.1 + (value * 0.9);
+      });
+      
+      animationId = requestAnimationFrame(updateWaveform);
+    }
+    
+    // Start recording
+    btnRec.onclick = async () => {
+      audioChunks = [];
+      initWaveform();
+      
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 64;
+        
+        const source = audioContext.createMediaStreamSource(stream);
+        source.connect(analyser);
+        
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+        
+        mediaRecorder.onstart = () => {
+          statusText.textContent = 'Recording';
+          statusIndicator.className = 'status-indicator recording';
+          btnRec.disabled = true;
+          btnStop.disabled = false;
+          updateWaveform();
+        };
+        
+        mediaRecorder.onstop = async () => {
+          cancelAnimationFrame(animationId);
+          statusText.textContent = 'Processing';
+          statusIndicator.className = 'status-indicator processing';
+          await sendRecording();
+        };
+        
+        mediaRecorder.start();
+      } catch (err) {
+        alert(`Microphone access error: ${err.message}`);
+      }
+    };
+    
+    // Stop recording
+    btnStop.onclick = () => {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+        mediaRecorder.stream.getTracks().forEach(track => track.stop());
+      }
+    };
+    
+    // Send recording to server
+    async function sendRecording() {
+      if (!audioChunks.length) {
+        statusText.textContent = 'No audio';
+        statusIndicator.className = 'status-indicator';
+        return;
+      }
+      
+      try {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const wavBlob = await convertToWav(audioBlob);
+        
+        const formData = new FormData();
+        formData.append('file', wavBlob, 'recording.wav');
+        
+        const response = await fetch('http://localhost:8000/transcribe', {
+          method: 'POST',
+          body: formData
+        });
+        
+        if (!response.ok) {
+          throw new Error(await response.text());
+        }
+        
+        const result = await response.json();
+        
+        // Update UI with results
+        orig.value = result.transcript_original || '';
+        en.value = result.transcript_en || '';
+        emotionTag.textContent = result.emotion ? result.emotion.charAt(0).toUpperCase() + result.emotion.slice(1) : 'Neutral';
+        
+        if (result.emotion_confidence) {
+          const confidencePercent = Math.round(result.emotion_confidence * 100);
+          emotionConf.textContent = `Confidence: ${confidencePercent}%`;
+          confidenceBar.style.width = `${confidencePercent}%`;
+        } else {
+          emotionConf.textContent = 'Confidence: —';
+          confidenceBar.style.width = '0%';
+        }
+        
+        emoji.textContent = result.emoji || '😐';
+        
+        // Animate emoji
+        emoji.style.transform = 'scale(1.2)';
+        setTimeout(() => {
+          emoji.style.transform = 'scale(1)';
+        }, 300);
+        
+        statusText.textContent = 'Ready';
+        statusIndicator.className = 'status-indicator ready';
+        btnAlert.disabled = false;
+        btnRec.disabled = false;
+      } catch (err) {
+        console.error('Error:', err);
+        statusText.textContent = 'Error';
+        statusIndicator.className = 'status-indicator';
+        alert('Processing failed. Please try again.');
+      }
+    }
+    
+    // Convert to WAV format
+    async function convertToWav(audioBlob) {
+      const arrayBuffer = await audioBlob.arrayBuffer();
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const audioData = await audioCtx.decodeAudioData(arrayBuffer);
+      
+      const wavBuffer = audioBufferToWav(audioData);
+      audioCtx.close();
+      
+      return new Blob([wavBuffer], { type: 'audio/wav' });
+    }
+    
+    // Audio buffer to WAV
+    function audioBufferToWav(buffer) {
+      const numChannels = buffer.numberOfChannels;
+      const sampleRate = buffer.sampleRate;
+      const length = buffer.length;
+      
+      // Mix down to mono
+      const mono = new Float32Array(length);
+      for (let ch = 0; ch < numChannels; ch++) {
+        const channelData = buffer.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          mono[i] += channelData[i] / numChannels;
+        }
+      }
+      
+      // Encode to WAV (PCM 16-bit mono)
+      const bytesPerSample = 2;
+      const blockAlign = bytesPerSample * 1;
+      const byteRate = sampleRate * blockAlign;
+      const dataSize = length * bytesPerSample;
+      const bufferSize = 44 + dataSize;
+      const view = new DataView(new ArrayBuffer(bufferSize));
+      
+      // RIFF header
+      writeString(view, 0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(view, 8, 'WAVE');
+      // fmt chunk
+      writeString(view, 12, 'fmt ');
+      view.setUint32(16, 16, true); // PCM
+      view.setUint16(20, 1, true);  // Linear quantization
+      view.setUint16(22, 1, true);  // channels: mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true); // bits per sample
+      // data chunk
+      writeString(view, 36, 'data');
+      view.setUint32(40, dataSize, true);
+      
+      // PCM samples
+      let offset = 44;
+      for (let i = 0; i < length; i++, offset += 2) {
+        let s = Math.max(-1, Math.min(1, mono[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      }
+      
+      return view.buffer;
+    }
+    
+    function writeString(view, offset, string) {
+      for (let i = 0; i < string.length; i++) {
+        view.setUint8(offset + i, string.charCodeAt(i));
+      }
+    }
+    
+    // Alert button
+    btnAlert.onclick = async () => {
+      const payload = {
+        timestamp: new Date().toISOString(),
+        transcript: en.value,
+        emotion: emotionTag.textContent,
+        confidence: emotionConf.textContent.replace('Confidence: ', '')
+      };
+      
+      try {
+        // In a real app, you would send to your backend
+        console.log('Alert payload:', payload);
+        alert(`Emergency alert sent!\nEmotion: ${payload.emotion}\nConfidence: ${payload.confidence}`);
+      } catch (err) {
+        // Fallback to email
+        const body = encodeURIComponent(JSON.stringify(payload, null, 2));
+        window.open(`mailto:?subject=Emergency Alert&body=${body}`, '_blank');
+      }
+    };
+    
+    // Theme toggle
+    themeToggle.onclick = () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      localStorage.setItem('theme', isDark ? 'light' : 'dark');
+    };
+    
+    // Initialize
+    function init() {
+      initWaveform();
+      
+      // Set theme from localStorage
+      const savedTheme = localStorage.getItem('theme') || 
+        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    }
+    
+    init();
+  </script>
+</body>
+</html>

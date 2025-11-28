@@ -1,0 +1,10 @@
+fastapi==0.95.2
+uvicorn[standard]==0.22.0
+faster-whisper==1.0.3
+speechbrain==0.5.16  # Latest stable 0.5.x version
+torch==1.13.1  # Compatible with speechbrain 0.5.16
+torchaudio==0.13.1  # Must match torch version
+aiofiles==23.1.0
+python-multipart==0.0.6
+numpy==1.21.6  # Compatible version
+soundfile==0.12.1

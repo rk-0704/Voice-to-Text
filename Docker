@@ -1,0 +1,28 @@
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    ffmpeg \
+    libsndfile1
+
+# Install Python packages with exact versions
+RUN pip install \
+    fastapi==0.95.2 \
+    uvicorn[standard]==0.22.0 \
+    faster-whisper==1.0.3 \
+    speechbrain==0.5.15 \
+    torch==1.11.0+cu113 -f https://download.pytorch.org/whl/torch_stable.html \
+    torchaudio==0.11.0+cu113 -f https://download.pytorch.org/whl/torch_stable.html \
+    aiofiles==23.1.0 \
+    python-multipart==0.0.6 \
+    numpy==1.21.6 \
+    soundfile==0.12.1
+
+# Download models
+RUN python -c "from speechbrain.pretrained import EncoderClassifier; EncoderClassifier.from_hparams(source='speechbrain/emotion-recognition-wav2vec2-IEMOCAP', savedir='pretrained_models/emotion_rec')"
+
+COPY . .
+
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
